@@ -4,6 +4,9 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 import matplotlib.pyplot as plt
 from util import load_data, prepare_single_feature, prepare_all_features, train_test_split_data, save_plot
 
+pd.set_option('display.max_columns', None)
+pd.set_option('display.width', None)
+pd.set_option('display.max_colwidth', None)
 
 def train_and_evaluate_model(X: np.ndarray, y: np.ndarray, train_size: float, model_type: str):
     X_train, X_test, y_train, y_test = train_test_split_data(X, y, train_size)
@@ -12,34 +15,42 @@ def train_and_evaluate_model(X: np.ndarray, y: np.ndarray, train_size: float, mo
 
     if model_type == 'linear':
         model = LinearRegression()
+        model.fit(X_train, y_train)
+        predictions = model.predict(X_test)
+
+        # zaokruzi predikcije jer su ocjene cijeli brojevi
+        y_pred_rounded = np.round(predictions)
+        y_pred_clipped = np.clip(y_pred_rounded, 5, 10)
+
+        errors = np.sum(np.where(y_test != y_pred_clipped, 1, 0))
+        accuracy = model.score(X_test, y_test)
+
+        rounded_pred = y_pred_clipped
+
     elif model_type == 'logistic':
         model = LogisticRegression(random_state=42)
-    else:
-        raise ValueError("model_type must be 'linear' or 'logistic'")
-
-    model.fit(X_train, y_train)
-    predictions = model.predict(X_test)
-    accuracy = model.score(X_test, y_test)
-
-    if model_type == 'linear':
-        # kod linearne regresije, zaokruzi predikcije jer su ocjene cijeli brojevi
-        y_pred_rounded = np.round(predictions)
-        errors = np.sum(np.where(y_test != y_pred_rounded, 1, 0))
-    else:
+        model.fit(X_train, y_train)
+        predictions = model.predict(X_test)
         errors = np.sum(np.where(y_test != predictions, 1, 0))
+        accuracy = model.score(X_test, y_test)
+        rounded_pred = predictions
+
+    else: # ne bi se trebalo desiti ali sprecava upozorenja 'local variable might be referenced before assignment'
+        raise ValueError(f"model_type must be 'linear' or 'logistic', got '{model_type}'")
+
 
     if X.shape[1] == 1: # ulazni podaci iz jedne kolone
-        results_df = pd.DataFrame(X_test, columns=['Kolona'])
+        results_df = pd.DataFrame(X_test, columns=['Vrijednost kolone'])
     else: # ulazni podaci iz vise kolona
-        feature_names = [f'Kolona_{i + 1}' for i in range(X.shape[1])]
+        feature_names = [f'Vrijednost kolone_{i + 1}' for i in range(X.shape[1])]
         results_df = pd.DataFrame(X_test, columns=feature_names)
 
+    results_df['Predikcija'] = rounded_pred.astype(int)
     results_df['Stvarna vrijednost'] = y_test
-    results_df['Predikcija'] = predictions
 
     print(results_df.head(10))
 
-    return model, predictions, accuracy, errors, X_test, y_test
+    return model, rounded_pred, accuracy, errors, X_test, y_test
 
 
 def plot_regression_results(X: np.ndarray, y: np.ndarray, model, predictions: np.ndarray,

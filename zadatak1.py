@@ -9,7 +9,7 @@ warnings.filterwarnings('ignore', category=FutureWarning)
 
 
 def generate_initial_data(n_rows: int, random_seed: int = SEED) -> pd.DataFrame:
-    np.random.seed(random_seed)
+    #np.random.seed(random_seed)
 
     data = {
         'cs_101_ocena': np.random.randint(5, 11, n_rows),
